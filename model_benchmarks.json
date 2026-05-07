@@ -1,0 +1,26 @@
+{
+    "Random Forest": {
+        "Accuracy": 0.9994,
+        "Precision": 0.9900398406374502,
+        "Recall": 0.9979919678714859,
+        "F1-Score": 0.994
+    },
+    "XGBoost": {
+        "Accuracy": 0.9996,
+        "Precision": 0.9920318725099602,
+        "Recall": 1.0,
+        "F1-Score": 0.996
+    },
+    "DNN": {
+        "Accuracy": 0.9996,
+        "Precision": 0.994,
+        "Recall": 0.9979919678714859,
+        "F1-Score": 0.9959919839679359
+    },
+    "KAN-Inspired": {
+        "Accuracy": 0.9992,
+        "Precision": 0.9841897233201581,
+        "Recall": 1.0,
+        "F1-Score": 0.9920318725099602
+    }
+}

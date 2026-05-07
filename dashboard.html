@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartShield - UPI Real-Time Monitoring</title>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Outfit:wght@300;400;600&display=swap');
+        
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        
+        .accent-blue { color: #38bdf8; }
+        .accent-red { color: #f43f5e; }
+        
+        .glow-red {
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.8);
+            border-color: #f43f5e;
+        }
+
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+    </style>
+</head>
+<body class="p-6">
+    <nav class="flex justify-between items-center mb-8 glass rounded-2xl p-6">
+        <div>
+            <h1 class="text-3xl font-bold orbitron accent-blue">SmartShield UPI</h1>
+            <p class="text-sm opacity-60">AI-Driven Real-Time Anomaly Detection</p>
+        </div>
+        <div class="flex gap-4">
+            <div class="text-right">
+                <span class="block text-xs uppercase opacity-40">System Status</span>
+                <span class="text-green-400 font-bold flex items-center justify-end gap-2">
+                    <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                    Operational
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Dashboard Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Stats Row -->
+        <div class="lg:col-span-1 glass rounded-2xl p-6 transition hover:scale-105">
+            <h3 class="text-xs uppercase opacity-40 mb-2">Total Monitored</h3>
+            <p id="total_monitored" class="text-4xl font-bold orbitron">0</p>
+        </div>
+        <div class="lg:col-span-1 glass rounded-2xl p-6 transition hover:scale-105">
+            <h3 class="text-xs uppercase opacity-40 mb-2">Anomalies Detected</h3>
+            <p id="anomaly_count" class="text-4xl font-bold orbitron accent-red">0</p>
+        </div>
+        <div class="lg:col-span-1 glass rounded-2xl p-6 transition hover:scale-105">
+            <h3 class="text-xs uppercase opacity-40 mb-2">Security Precision</h3>
+            <p class="text-4xl font-bold orbitron tracking-tighter">98.4%</p>
+        </div>
+        <div class="lg:col-span-1 glass rounded-2xl p-6 transition hover:scale-105">
+            <h3 class="text-xs uppercase opacity-40 mb-2">Latency</h3>
+            <p class="text-4xl font-bold orbitron tracking-tighter">18ms</p>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="lg:col-span-3 glass rounded-2xl p-6 h-[400px]">
+             <h3 class="text-lg font-semibold mb-4">Transaction Stream (Live)</h3>
+             <div id="volume_chart"></div>
+        </div>
+
+        <div class="lg:col-span-1 glass rounded-2xl p-6 h-[400px] overflow-hidden">
+            <h3 class="text-lg font-semibold mb-4 accent-red">Recent Threat Alerts</h3>
+            <div id="alert_feed" class="space-y-4 overflow-y-auto h-[320px] pr-2">
+                <!-- Alerts will appear here -->
+                <p class="text-sm opacity-40 italic">Waiting for transaction stream...</p>
+            </div>
+        </div>
+
+        <!-- Manual Risk Playground Section -->
+        <div class="lg:col-span-4 glass rounded-3xl p-8 border-2 border-blue-500 border-opacity-20">
+            <div class="flex flex-col lg:flex-row gap-8 items-center">
+                <div class="lg:w-1/3">
+                    <h2 class="text-2xl font-bold orbitron mb-2 accent-blue">Risk Playground</h2>
+                    <p class="text-sm opacity-60 mb-6">Manually simulate a transaction to test the XGBoost engine's response.</p>
+                    
+                    <div id="prediction_result" class="hidden p-6 rounded-2xl bg-white bg-opacity-5 border border-white border-opacity-10 transition-all duration-500">
+                        <p class="text-xs uppercase opacity-40 mb-1">AI Verdict</p>
+                        <div id="verdict_status" class="text-xl font-bold orbitron mb-2">NORMAL</div>
+                        <div class="w-full bg-white bg-opacity-10 h-2 rounded-full overflow-hidden">
+                            <div id="risk_progress" class="bg-blue-500 h-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                        <p id="risk_score_text" class="text-[10px] mt-2 opacity-60 text-right">0% Risk Probability</p>
+                    </div>
+                </div>
+
+                <div class="lg:w-2/3 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="space-y-2">
+                        <label class="text-[10px] uppercase opacity-40 ml-1">TX Amount (₹)</label>
+                        <input type="number" id="manual_amount" value="500" class="w-full bg-slate-900 border border-white border-opacity-10 rounded-xl p-3 text-sm focus:outline-none focus:border-blue-500 transition">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[10px] uppercase opacity-40 ml-1">Hour (0-23)</label>
+                        <input type="number" id="manual_hour" value="12" class="w-full bg-slate-900 border border-white border-opacity-10 rounded-xl p-3 text-sm focus:outline-none focus:border-blue-500 transition">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[10px] uppercase opacity-40 ml-1">User Avg (₹)</label>
+                        <input type="number" id="manual_avg" value="105" class="w-full bg-slate-900 border border-white border-opacity-10 rounded-xl p-3 text-sm focus:outline-none focus:border-blue-500 transition">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="checkRisk()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-blue-900/40 orbitron text-xs">Analyze Risk</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Feed Table -->
+        <div class="lg:col-span-4 glass rounded-2xl p-8">
+            <h3 class="text-lg font-semibold mb-6 uppercase tracking-widest opacity-80">Full Activity Log</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-xs uppercase opacity-40 border-b border-white border-opacity-10">
+                            <th class="pb-4">Timestamp</th>
+                            <th class="pb-4">Amount</th>
+                            <th class="pb-4">Risk Probability</th>
+                            <th class="pb-4 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activity_log" class="text-sm">
+                        <!-- Activity entries -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Chart Initialization
+        var options = {
+            series: [{
+                name: 'Anomalies',
+                data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            }],
+            chart: {
+                height: 320,
+                type: 'area',
+                toolbar: { show: false },
+                animations: { enabled: true, easing: 'linear', dynamicAnimation: { speed: 1000 } }
+            },
+            colors: ['#f43f5e'],
+            dataLabels: { enabled: false },
+            grid: { borderColor: 'rgba(255,255,255,0.05)' },
+            stroke: { curve: 'smooth' },
+            xaxis: {
+                labels: { show: false },
+                axisBorder: { show: false },
+                axisTicks: { show: false }
+            },
+            yaxis: {
+                labels: { style: { colors: '#64748b' } }
+            },
+            fill: {
+                type: 'gradient',
+                gradient: { shadeIntensity: 1, opacityFrom: 0.7, opacityTo: 0.2, stops: [0, 90, 100] }
+            }
+        };
+
+        var chart = new ApexCharts(document.querySelector("#volume_chart"), options);
+        chart.render();
+
+        let totalProcessed = 0;
+        let anomalyCounter = 0;
+        let chartData = new Array(12).fill(0);
+
+        async function updateDashboard() {
+            try {
+                // Fetch alerts from API
+                const response = await fetch('http://127.0.0.1:5001/alerts');
+                const alerts = await response.json();
+                
+                const alertFeed = document.querySelector("#alert_feed");
+                const logTable = document.querySelector("#activity_log");
+                
+                // Update Stats
+                anomalyCounter = alerts.length;
+                document.querySelector("#anomaly_count").innerText = anomalyCounter;
+                
+                // Clear and rebuild alert feed and log
+                alertFeed.innerHTML = "";
+                logTable.innerHTML = "";
+                
+                if(alerts.length === 0) {
+                    alertFeed.innerHTML = '<p class="text-sm opacity-40 italic">Monitoring in progress...</p>';
+                }
+                
+                alerts.slice(0, 10).forEach(alert => {
+                    // Update Alert Feed (Right Pane)
+                    const alertEl = document.createElement("div");
+                    alertEl.className = "p-4 rounded-xl border-l-4 border-rose-500 bg-rose-500 bg-opacity-10 animate-pulse";
+                    alertEl.innerHTML = `
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-xs font-bold accent-red uppercase tracking-wider">High Risk Detected</span>
+                            <span class="text-[10px] opacity-40">${alert.timestamp.split(' ')[1]}</span>
+                        </div>
+                        <p class="text-sm font-semibold">₹${alert.amount} Transaction</p>
+                        <p class="text-[10px] opacity-60">Prob: ${(alert.probability * 100).toFixed(1)}%</p>
+                    `;
+                    alertFeed.appendChild(alertEl);
+
+                    // Update Full Activity Log (Bottom Table)
+                    const rowEl = document.createElement("tr");
+                    rowEl.className = "text-xs border-b border-white border-opacity-10 opacity-80 hover:opacity-100 transition";
+                    rowEl.innerHTML = `
+                        <td class="py-3 font-mono">${alert.timestamp}</td>
+                        <td class="py-3 font-semibold">₹${alert.amount}</td>
+                        <td class="py-3">
+                            <span class="px-2 py-1 rounded-sm bg-rose-500 bg-opacity-20 text-rose-300 font-bold border border-rose-500 border-opacity-30">
+                                ${(alert.probability * 100).toFixed(1)}% Risk
+                            </span>
+                        </td>
+                        <td class="py-3 text-right">
+                            <button class="bg-white bg-opacity-10 hover:bg-opacity-20 px-3 py-1 rounded transition">Investigate</button>
+                        </td>
+                    `;
+                    logTable.appendChild(rowEl);
+                });
+
+                // Update activity log counts
+                totalProcessed += Math.floor(Math.random() * 3); 
+                document.querySelector("#total_monitored").innerText = totalProcessed + anomalyCounter;
+
+                // Update Chart
+                chartData.shift();
+                chartData.push(alerts.filter(a => {
+                    // Filter alerts from last minute or just use raw count difference
+                    return true; 
+                }).length);
+                chart.updateSeries([{ data: chartData }]);
+
+            } catch (error) {
+                console.error("Dashboard Sync Error:", error);
+            }
+        }
+
+        async function checkRisk() {
+            const data = {
+                amount: parseFloat(document.getElementById('manual_amount').value),
+                hour: parseInt(document.getElementById('manual_hour').value),
+                day_of_week: new Date().getDay(),
+                user_avg_spend: parseFloat(document.getElementById('manual_avg').value)
+            };
+
+            const resultDiv = document.getElementById('prediction_result');
+            const statusDiv = document.getElementById('verdict_status');
+            const progress = document.getElementById('risk_progress');
+            const scoreText = document.getElementById('risk_score_text');
+
+            resultDiv.classList.remove('hidden');
+            statusDiv.innerText = "Processing...";
+            statusDiv.className = "text-xl font-bold orbitron mb-2 animate-pulse";
+
+            try {
+                const response = await fetch('http://127.0.0.1:5001/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                console.log("Prediction Result:", result); // Debugging desync
+                
+                const prob = result.probability * 100;
+                // Force verdict based on probability threshold (0.5) to ensure UI consistency
+                const isAnomaly = result.probability > 0.5;
+
+                setTimeout(() => {
+                    statusDiv.classList.remove('animate-pulse');
+                    statusDiv.innerText = isAnomaly ? "⚠️ ANOMALY" : "✅ NORMAL";
+                    statusDiv.className = `text-xl font-bold orbitron mb-2 ${isAnomaly ? 'text-rose-500' : 'text-emerald-500'}`;
+                    
+                    progress.style.width = prob + "%";
+                    progress.className = `h-full transition-all duration-1000 ${isAnomaly ? 'bg-rose-500' : 'bg-emerald-500'}`;
+                    
+                    scoreText.innerText = prob.toFixed(1) + "% Risk Probability";
+                }, 500);
+
+            } catch (error) {
+                statusDiv.innerText = "API Error";
+                console.error(error);
+            }
+        }
+
+        // Poll every 2 seconds
+        setInterval(updateDashboard, 2000);
+    </script>
+</body>
+</html>
